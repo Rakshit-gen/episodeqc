@@ -13,7 +13,7 @@ from .fix import suggest_gain
 from .measure import measure
 from .normalize import NeedsLimiter, normalize
 from .profiles import BUILTIN, Profile, ProfileError, load_profile
-from .report import EpisodeReport, as_json, github, markdown, text
+from .report import EpisodeReport, as_csv, as_json, github, markdown, text
 from .series import SEASON_CHECKS, check_series
 
 AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".opus", ".aiff", ".aif", ".m4a", ".aac", ".mp4"}
@@ -137,7 +137,7 @@ def main(argv=None) -> int:
         help="built-in profile name or a TOML file (default: podcast)",
     )
     c.add_argument(
-        "-f", "--format", choices=["text", "json", "github", "markdown"], default="text"
+        "-f", "--format", choices=["text", "json", "csv", "github", "markdown"], default="text"
     )
     c.add_argument(
         "--series-tolerance",
@@ -215,6 +215,8 @@ def main(argv=None) -> int:
 
     if args.format == "json":
         print(as_json(reports, profile.name))
+    elif args.format == "csv":
+        print(as_csv(reports))
     elif args.format == "github":
         print(github(reports))
     elif args.format == "markdown":

@@ -153,6 +153,20 @@ def test_profiles_command(capsys):
     assert "checks: loudness, true-peak" in out
 
 
+def test_csv(tmp_path, capsys):
+    write(tmp_path / "ep01.wav", at_lufs(-16.0))
+    write(tmp_path / "ep02.wav", at_lufs(-20.0))
+    assert main(["check", "-f", "csv", str(tmp_path)]) == 1
+    import csv
+    import io
+
+    rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert [r["status"] for r in rows] == ["pass", "fail"]
+    assert rows[1]["failed"] == "loudness"
+    assert float(rows[1]["fix_db"]) == pytest.approx(4.0, abs=0.05)
+    assert float(rows[0]["integrated"]) == pytest.approx(-16.0, abs=0.05)
+
+
 def test_season_checks_can_be_disabled(tmp_path, capsys):
     for i in (1, 2, 5):
         write(tmp_path / f"ep{i:02d}.wav", at_lufs(-16.0))

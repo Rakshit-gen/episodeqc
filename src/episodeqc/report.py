@@ -49,6 +49,40 @@ def summary_line(reports: list[EpisodeReport]) -> str:
     )
 
 
+CSV_FIELDS = [
+    "integrated", "lra", "true_peak", "sample_peak", "rms", "noise_floor", "duration",
+    "rate", "channels", "bandwidth", "click_count", "lead_silence", "tail_silence",
+]  # fmt: skip
+
+
+def as_csv(reports: list[EpisodeReport]) -> str:
+    """One row per episode, for a spreadsheet or a dashboard."""
+    import csv
+    import io
+
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["path", "status", *CSV_FIELDS, "failed", "warned", "fix_db"])
+    for rep in reports:
+        d = rep.measurements.to_dict()
+        w.writerow(
+            [rep.path, rep.status]
+            + [_cell(d[k]) for k in CSV_FIELDS]
+            + [
+                " ".join(r.check for r in rep.results if r.status == FAIL),
+                " ".join(r.check for r in rep.results if r.status == WARN),
+                rep.fix.gain_db if rep.fix else "",
+            ]
+        )
+    return out.getvalue().rstrip("\n")
+
+
+def _cell(v):
+    if v is None:
+        return ""
+    return round(v, 2) if isinstance(v, float) else v
+
+
 def as_json(reports: list[EpisodeReport], profile: str) -> str:
     import json
     from dataclasses import asdict
