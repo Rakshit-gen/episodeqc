@@ -10,7 +10,9 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.signal import resample_poly, sosfilt
 
+from .clicks import ClickFinder
 from .kweight import k_weighting_sos
+from .spectrum import Spectrum, SpectrumAnalyzer
 
 FRAME_SECONDS = 0.1
 OVERSAMPLE = 4
@@ -34,6 +36,8 @@ class Frames:
     clip_count: int = 0
     sums: np.ndarray | None = None  # per-channel sample sums, for DC offset
     dual_mono: bool = False  # stereo file whose two channels are identical
+    spectrum: Spectrum | None = None
+    click_samples: np.ndarray | None = None  # sample positions of clicks
 
     @property
     def duration(self) -> float:
@@ -60,6 +64,8 @@ class Analyzer:
         self.clip_count = 0
         self._sums = np.zeros(channels)
         self._same = channels == 2
+        self._spectrum = SpectrumAnalyzer(rate)
+        self._clicks = ClickFinder(rate)
 
     def feed(self, chunk: np.ndarray) -> None:
         chunk = np.asarray(chunk, dtype=np.float64)
@@ -78,6 +84,9 @@ class Analyzer:
         if len(chunk):
             self.sample_peak = max(self.sample_peak, float(np.abs(chunk).max()))
         self._true_peak(chunk)
+        mono = chunk.mean(axis=1)
+        self._spectrum.feed(mono)
+        self._clicks.feed(mono)
 
     def _find_clips(self, chunk: np.ndarray, offset: int) -> None:
         full = np.abs(chunk) >= CLIP_LEVEL
@@ -143,6 +152,8 @@ class Analyzer:
             clip_count=self.clip_count,
             sums=self._sums.copy(),
             dual_mono=self._same and self.samples > 0,
+            spectrum=self._spectrum.finish(),
+            click_samples=self._clicks.finish(),
         )
 
 
