@@ -1,6 +1,6 @@
-# A house spec for a mobile audio-series app, built on the podcast profile.
+# A house spec for a mobile audio-series app, built on the audio-series profile.
 # Copy it, change the numbers to your own delivery spec, and pass it with -p.
-extends = "podcast"
+extends = "audio-series"
 
 loudness = -16.0
 loudness_tolerance = 1.0
@@ -16,3 +16,9 @@ sample_rates = [44100, 48000]
 channels = [1, 2]
 min_duration = 120
 max_duration = 1800
+
+# AI-voiced shows: 22.05 kHz voice renders reach about 10-11 kHz. Raise this
+# if every voice you license renders at 44.1 kHz or more.
+min_bandwidth = 10000
+max_clicks = 0
+max_repeat = 5.0
