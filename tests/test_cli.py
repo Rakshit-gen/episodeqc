@@ -151,3 +151,21 @@ def test_profiles_command(capsys):
     assert "acx: Audiobooks" in out
     assert "    max_noise_floor = -60.0" in out
     assert "checks: loudness, true-peak" in out
+
+
+def test_season_checks_can_be_disabled(tmp_path, capsys):
+    for i in (1, 2, 5):
+        write(tmp_path / f"ep{i:02d}.wav", at_lufs(-16.0))
+    assert main(["check", "-v", str(tmp_path)]) == 0
+    assert "episode 3 to 4 missing" in capsys.readouterr().out
+    assert main(["check", "-v", "--disable", "numbering", str(tmp_path)]) == 0
+    assert "missing" not in capsys.readouterr().out
+
+
+def test_audio_series_profile(tmp_path, capsys):
+    x = at_lufs(-16.0, seconds=8)[:, 0].copy()
+    x[3 * 48000 + 11 :] *= -1  # polarity flip mid-wave: a hard splice
+    ep = write(tmp_path / "ep.wav", x)
+    assert main(["check", "-p", "audio-series", str(ep)]) == 1
+    assert "FAIL  clicks: 1 clicks" in capsys.readouterr().out
+

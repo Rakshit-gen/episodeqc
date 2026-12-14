@@ -15,6 +15,7 @@ class EpisodeReport:
     measurements: Measurements
     results: list[Result]
     fix: GainFix | None = None
+    fingerprint: tuple | None = None  # (fp, valid, hop) for the season checks; not reported
 
     @property
     def status(self) -> str:

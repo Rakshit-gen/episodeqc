@@ -14,7 +14,7 @@ from .measure import measure
 from .normalize import NeedsLimiter, normalize
 from .profiles import BUILTIN, Profile, ProfileError, load_profile
 from .report import EpisodeReport, as_json, github, markdown, text
-from .series import check_series
+from .series import SEASON_CHECKS, check_series
 
 AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".aiff", ".aif"}
 
@@ -47,6 +47,7 @@ def list_profiles() -> str:
                 continue
             lines.append(f"    {f.name} = {v}")
     lines.append(f"checks: {', '.join(CHECKS)}")
+    lines.append(f"season checks (several episodes at once): {', '.join(SEASON_CHECKS)}")
     return "\n".join(lines)
 
 
@@ -61,8 +62,16 @@ def resolve_profile(name: str) -> Profile:
 
 
 def check_file(path: Path, profile: Profile) -> EpisodeReport:
-    m = measure(analyze_file(path), silence_db=profile.silence_db)
-    return EpisodeReport(str(path), m, run_checks(m, profile), suggest_gain(m, profile))
+    fr = analyze_file(path)
+    m = measure(fr, silence_db=profile.silence_db)
+    sp = fr.spectrum
+    return EpisodeReport(
+        str(path),
+        m,
+        run_checks(m, profile),
+        suggest_gain(m, profile),
+        fingerprint=(sp.fp, sp.fp_valid, sp.hop),
+    )
 
 
 def _safe_check(path: Path, profile: Profile):
@@ -124,7 +133,9 @@ def main(argv=None) -> int:
         default=None,
         help="built-in profile name or a TOML file (default: podcast)",
     )
-    c.add_argument("-f", "--format", choices=["text", "json", "github", "markdown"], default="text")
+    c.add_argument(
+        "-f", "--format", choices=["text", "json", "github", "markdown"], default="text"
+    )
     c.add_argument(
         "--series-tolerance",
         type=float,
@@ -132,7 +143,7 @@ def main(argv=None) -> int:
         metavar="LU",
         help="warn when an episode is this far from the season median (default 1.5)",
     )
-    c.add_argument("--no-series", action="store_true", help="skip the season consistency check")
+    c.add_argument("--no-series", action="store_true", help="skip all season checks")
     c.add_argument(
         "-j",
         "--jobs",
@@ -173,10 +184,11 @@ def main(argv=None) -> int:
     args.strict = args.strict or cfg.get("strict", False)
     if args.series_tolerance is None:
         args.series_tolerance = cfg.get("series_tolerance", 1.5)
-    unknown = set(args.disable) - set(CHECKS)
+    known = [*CHECKS, *SEASON_CHECKS]
+    unknown = set(args.disable) - set(known)
     if unknown:
         print(
-            f"episodeqc: unknown check {', '.join(sorted(unknown))} (checks: {', '.join(CHECKS)})",
+            f"episodeqc: unknown check {', '.join(sorted(unknown))} (checks: {', '.join(known)})",
             file=sys.stderr,
         )
         return 2
@@ -196,7 +208,7 @@ def main(argv=None) -> int:
             reports.append(result)
 
     if not args.no_series:
-        check_series(reports, args.series_tolerance)
+        check_series(reports, args.series_tolerance, profile.disabled)
 
     if args.format == "json":
         print(as_json(reports, profile.name))
