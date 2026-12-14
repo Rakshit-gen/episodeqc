@@ -16,7 +16,7 @@ from .profiles import BUILTIN, Profile, ProfileError, load_profile
 from .report import EpisodeReport, as_json, github, markdown, text
 from .series import SEASON_CHECKS, check_series
 
-AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".aiff", ".aif"}
+AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".opus", ".aiff", ".aif", ".m4a", ".aac", ".mp4"}
 
 
 def expand(paths: list[Path]) -> list[Path]:
@@ -113,6 +113,9 @@ def run_normalize(args, profile: Profile) -> int:
             print(f"{src}: skipped, {e}")
             status = 1
             continue
+        except RuntimeError as e:  # libsndfile cannot write this format (m4a, aac)
+            print(f"episodeqc: {src}: {e}", file=sys.stderr)
+            return 2
         print(f"{src} -> {dst}: {fix.describe() if fix else 'already on target, copied'}")
     return status
 

@@ -169,11 +169,10 @@ def analyze_array(samples: np.ndarray, rate: int, chunk: int = 65536) -> Frames:
 
 def analyze_file(path, chunk_seconds: float = 10.0) -> Frames:
     """Stream a file from disk through the analyzer, one chunk at a time."""
-    import soundfile as sf
+    from .decode import open_audio
 
-    with sf.SoundFile(str(path)) as f:
-        an = Analyzer(f.samplerate, f.channels)
-        block = max(1, int(chunk_seconds * f.samplerate))
-        for chunk in f.blocks(blocksize=block, dtype="float64", always_2d=True):
+    with open_audio(path, chunk_seconds) as (rate, channels, chunks):
+        an = Analyzer(rate, channels)
+        for chunk in chunks:
             an.feed(chunk)
     return an.finish()

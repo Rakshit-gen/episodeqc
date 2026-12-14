@@ -169,3 +169,15 @@ def test_audio_series_profile(tmp_path, capsys):
     assert main(["check", "-p", "audio-series", str(ep)]) == 1
     assert "FAIL  clicks: 1 clicks" in capsys.readouterr().out
 
+
+@pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="needs ffmpeg")
+def test_m4a_through_ffmpeg(tmp_path, capsys):
+    import subprocess
+
+    wav = write(tmp_path / "src.wav", at_lufs(-16.0, seconds=8))
+    m4a = tmp_path / "ep.m4a"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(wav), "-b:a", "128k", str(m4a)], check=True)
+    assert main(["check", "-f", "json", str(m4a)]) == 0
+    m = json.loads(capsys.readouterr().out)["episodes"][0]["measurements"]
+    assert m["integrated"] == pytest.approx(-16.0, abs=0.2)
+    assert m["duration"] == pytest.approx(8.0, abs=0.1)
