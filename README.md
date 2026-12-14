@@ -111,7 +111,7 @@ How to read this:
   season with different stories the tuning never saw.
 - **This is synthetic catalog audio.** One TTS engine, two voices, a simple
   music bed. Real shows have actors, rooms, sound design and dozens of
-  voices, and the false alarm rate there will be higher than zero. Treat
+  voices, and the false alarm rate there will be higher. Treat
   the numbers as "the detectors work and are not noisy on clean TTS", not
   as a guarantee for your catalog. Run `scripts/eval.py` against your own
   audio before switching `--strict` on.
