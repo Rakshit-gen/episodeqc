@@ -119,6 +119,9 @@ def season_with(clean_reports, k, report):
     reports = []
     for j, rep in enumerate(clean_reports):
         rep = copy.copy(report if j == k else rep)
+        rep.path = clean_reports[j].path  # same folder, so it is judged in this season
+        rep.path = clean_reports[j].path  # same folder, so it is judged in this season
+        rep.path = clean_reports[j].path  # same folder, so it is judged in this season
         rep.results = [r for r in rep.results if r.check not in SEASON_CHECKS]
         reports.append(rep)
     check_series(reports)
