@@ -171,6 +171,42 @@ def _duration(m: Measurements, p: Profile) -> Result | None:
     return Result("duration", PASS, msg)
 
 
+@check("bandwidth")
+def _bandwidth(m: Measurements, p: Profile) -> Result | None:
+    if p.min_bandwidth is None or m.bandwidth is None:
+        return None
+    msg = f"content stops at {m.bandwidth / 1000:.1f} kHz, min {p.min_bandwidth / 1000:g} kHz"
+    if m.bandwidth < p.min_bandwidth:
+        hint = " (rendered at a low sample rate, or a low-bitrate encode upstream)"
+        return Result("bandwidth", FAIL, msg + hint)
+    return Result("bandwidth", PASS, msg)
+
+
+@check("clicks")
+def _clicks(m: Measurements, p: Profile) -> Result | None:
+    if p.max_clicks is None:
+        return None
+    if m.click_count <= p.max_clicks:
+        return Result("clicks", PASS, f"{m.click_count} clicks")
+    where = ", ".join(clock(t) for t in m.clicks_at[:5])
+    more = f" and {m.click_count - 5} more" if m.click_count > 5 else ""
+    return Result(
+        "clicks", FAIL, f"{m.click_count} clicks (hard splices or dropouts) at {where}{more}"
+    )
+
+
+@check("repeat")
+def _repeat(m: Measurements, p: Profile) -> Result | None:
+    if p.max_repeat is None:
+        return None
+    long = [r for r in m.repeats if r[2] > p.max_repeat]
+    if not long:
+        return Result("repeat", PASS, f"nothing over {p.max_repeat:g} s plays twice")
+    where = ", ".join(f"{n:.1f} s at {clock(a)} again at {clock(b)}" for a, b, n in long[:3])
+    more = f" and {len(long) - 3} more" if len(long) > 3 else ""
+    return Result("repeat", FAIL, f"same audio twice: {where}{more}")
+
+
 def clock(seconds: float) -> str:
     m, s = divmod(int(seconds), 60)
     h, m = divmod(m, 60)

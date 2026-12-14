@@ -29,6 +29,9 @@ class Profile:
     max_dc_offset: float = 0.01  # fraction of full scale
     max_clips: int = 0
     warn_dual_mono: bool = True
+    min_bandwidth: float | None = None  # Hz; below this the voice sounds dull or phone-like
+    max_clicks: int | None = None  # splice clicks allowed
+    max_repeat: float | None = None  # longest stretch of audio allowed to play twice, seconds
     disabled: frozenset[str] = field(default_factory=frozenset)
 
 
@@ -51,6 +54,20 @@ BUILTIN = {
             lead_silence=(0.0, 2.0),
             tail_silence=(0.0, 5.0),
             max_gap=5.0,
+        ),
+        Profile(
+            name="audio-series",
+            description="Serialized fiction for phones, often AI-voiced: the podcast "
+            "levels plus splice clicks, repeated passages and dull, band-limited renders.",
+            loudness=-16.0,
+            max_true_peak=-1.0,
+            max_lra=15.0,
+            lead_silence=(0.0, 1.5),
+            tail_silence=(0.0, 5.0),
+            max_gap=4.0,
+            min_bandwidth=10000.0,
+            max_clicks=0,
+            max_repeat=5.0,
         ),
         Profile(
             name="acx",

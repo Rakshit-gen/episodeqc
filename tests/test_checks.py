@@ -144,3 +144,25 @@ def test_duration():
     assert status(meas(duration=600), p, "duration") == PASS
     assert status(meas(duration=30), p, "duration") == FAIL
     assert status(meas(duration=4000), p, "duration") == FAIL
+
+
+S = Profile(name="s", min_bandwidth=10000.0, max_clicks=0, max_repeat=5.0)
+
+
+def test_bandwidth_check():
+    assert status(meas(bandwidth=22050.0), S, "bandwidth") == PASS
+    assert status(meas(bandwidth=8000.0), S, "bandwidth") == FAIL
+    assert status(meas(bandwidth=None), S, "bandwidth") is None
+
+
+def test_clicks_check():
+    assert status(meas(), S, "clicks") == PASS
+    r = {r.check: r for r in run_checks(meas(click_count=7, clicks_at=[1.0, 65.5]), S)}
+    assert r["clicks"].status == FAIL and "1:05" in r["clicks"].message
+    assert status(meas(click_count=7), P, "clicks") is None  # not checked unless asked
+
+
+def test_repeat_check():
+    assert status(meas(repeats=[[10.0, 40.0, 4.0]]), S, "repeat") == PASS
+    r = {r.check: r for r in run_checks(meas(repeats=[[10.0, 40.0, 7.0]]), S)}
+    assert r["repeat"].status == FAIL and "0:10 again at 0:40" in r["repeat"].message
